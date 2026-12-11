@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Cute+Font&display=swap" rel="stylesheet">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <title>하루 할 일 메모</title>
+  <script>
+    // 저장된 다크 모드 설정을 화면을 그리기 전에 적용 (깜빡임 방지). 키: memo-theme
+    try { if (localStorage.getItem("memo-theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Jua", "Cute Font", "Malgun Gothic", sans-serif;
+      background: #fff4f8;
+      color: #3d3340;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 32px;
+      box-shadow: 0 6px 0 #ffd6e3;
+      padding: 24px 20px 28px;
+    }
+    header { text-align: center; margin-bottom: 18px; }
+    header h1 { margin: 0 0 6px; font-size: 26px; font-weight: 700; color: #ff6f94; }
+
+    .date-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .date-display {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 2px solid #ffd6e3;
+      border-radius: 14px;
+      background: #fffafc;
+      cursor: pointer;
+    }
+    .date-display:focus-within { border-color: #ff8fab; }
+    #date-text { font-size: 20px; font-weight: 700; color: #000000; white-space: nowrap; }
+    .date-display .dow { font-size: 16px; font-weight: 700; color: #000000; }
+    /* 더블클릭하면 나타나는 년/월/일 직접 입력 칸 */
+    .date-edit { display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 700; color: #000000; }
+    .date-edit input {
+      font: inherit;
+      color: inherit;
+      text-align: center;
+      padding: 2px 0;
+      border: none;
+      border-bottom: 2px solid #ffb3c9;
+      border-radius: 0;
+      background: transparent;
+      outline: none;
+    }
+    .date-edit input:focus { border-bottom-color: #ff8fab; }
+    .date-edit .dy { width: 84px; }
+    .date-edit .dm, .date-edit .dd { width: 48px; }
+
+    #date-text { display: inline-block; }
+    .nav-btn {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 14px;
+      background: #ffe3ec;
+      color: #e0607e;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .nav-btn:hover { background: #ffd0de; }
+    .nav-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .nav-row .nav-btn {
+      flex: 1;
+      width: auto;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      padding: 0 8px;
+    }
+    .nav-row .nav-link { background: #ff8fab; color: #ffffff; }
+    .nav-row .nav-link:hover { background: #f06b8b; }
+    .today-btn {
+      font: inherit;
+      font-size: 15px;
+      padding: 0 14px;
+      min-height: 40px;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 14px;
+      background: #ff8fab;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #f06b8b;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .today-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #f06b8b; }
+
+    .input-row { display: flex; gap: 8px; margin-bottom: 16px; }
+    #task-input {
+      flex: 1;
+      min-width: 0;
+      font: inherit;
+      font-size: 17px;
+      padding: 12px 14px;
+      border: 2px solid #ffd6e3;
+      border-radius: 16px;
+      background: #fffafc;
+      color: inherit;
+      outline: none;
+    }
+    #task-input:focus { border-color: #ff8fab; }
+    #add-btn {
+      font: inherit;
+      font-size: 17px;
+      padding: 0 18px;
+      min-height: 46px;
+      border: none;
+      border-radius: 16px;
+      background: #ff8fab;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #f06b8b;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #add-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #f06b8b; }
+
+    .progress { margin: 0 4px 12px; }
+    .progress-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: #7a6e78; margin-bottom: 6px; }
+    .progress-head strong { font-size: 18px; color: #ff6f94; }
+    .progress-bar { height: 12px; border-radius: 999px; background: #ffe3ec; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0; border-radius: 999px; background: #ff8fab; transition: width 0.3s ease; }
+
+    .summary { font-size: 15px; color: #9a8f98; margin: 0 4px 10px; }
+
+    ul { list-style: none; margin: 0; padding: 0; }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 12px;
+      border-radius: 18px;
+      background: #fff9fb;
+      margin-bottom: 8px;
+    }
+
+    /* 원형 체크박스: 실제 input은 숨기고 원 모양 span을 보여준다 */
+    .check { position: relative; width: 26px; height: 26px; flex-shrink: 0; }
+    .check input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .circle {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 2px solid #ffb3c9;
+      background: #ffffff;
+      transition: background 0.15s, border-color 0.15s;
+      pointer-events: none;
+    }
+    .check input:checked + .circle { background: #ff8fab; border-color: #ff8fab; }
+    .check input:checked + .circle::after {
+      content: "";
+      width: 6px;
+      height: 11px;
+      border: solid #ffffff;
+      border-width: 0 3px 3px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .check input:focus-visible + .circle { box-shadow: 0 0 0 3px #ffd6e3; }
+
+    .task-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 18px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    li.done { background: #faf7f8; }
+    li.done .task-text { text-decoration: line-through; color: #b5aab2; }
+    .del-btn {
+      font: inherit;
+      font-size: 14px;
+      padding: 8px 12px;
+      min-height: 38px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #e0607e;
+      border: 1.5px solid #ffd6e3;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .del-btn:hover { background: #fff0f6; }
+
+    .empty {
+      text-align: center;
+      color: #b5aab2;
+      font-size: 17px;
+      padding: 30px 0;
+    }
+
+    /* 내보내기 / 가져오기 버튼 줄 */
+    .io-row { display: flex; gap: 8px; margin: 0 0 14px; }
+    .io-btn {
+      flex: 1;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      min-height: 40px;
+      border: 2px solid #ffd6e3;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #e0607e;
+      cursor: pointer;
+    }
+    .io-btn:hover { background: #fff0f6; }
+    .io-msg { font-size: 14px; color: #9a8f98; margin: 0 4px 10px; min-height: 0; }
+
+    /* 하루 / 이번 주 보기 탭 */
+    .view-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .view-btn {
+      flex: 1;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      min-height: 40px;
+      border: 2px solid #ffd6e3;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #e0607e;
+      cursor: pointer;
+    }
+    .view-btn.active { background: #ff8fab; border-color: #ff8fab; color: #ffffff; }
+
+    /* 이번 주 화면 */
+    .week-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 4px 12px; }
+    .week-summary { font-size: 15px; color: #9a8f98; }
+    .toggle-btn {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      min-height: 36px;
+      padding: 0 12px;
+      border: 2px solid #ffd6e3;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #9a8f98;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .toggle-btn[aria-pressed="true"] { background: #ffe3ec; border-color: #ff8fab; color: #e0607e; }
+    .week-day { margin-bottom: 12px; }
+    .week-day-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 14px;
+      background: #ffe3ec;
+      color: #e0607e;
+      cursor: pointer;
+      text-align: left;
+    }
+    .week-day-head:hover { background: #ffd0de; }
+    .week-day-head .today-mark { font-size: 13px; background: #ff8fab; color: #ffffff; border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+    .week-day-head small { font-size: 14px; font-weight: 400; color: #9a8f98; }
+    .week-items { list-style: none; margin: 6px 0 0; padding: 0; }
+    .week-items li { display: block; padding: 8px 12px; margin-bottom: 6px; font-size: 16px; border-radius: 14px; background: #fff9fb; }
+    .week-items li.done { background: #faf7f8; color: #b5aab2; text-decoration: line-through; }
+    .week-none { font-size: 14px; color: #b5aab2; padding: 6px 12px; }
+
+    /* 검색 */
+    .search-row { margin-bottom: 12px; }
+    #search-input {
+      width: 100%;
+      font: inherit;
+      font-size: 16px;
+      padding: 10px 14px;
+      border: 2px solid #ffd6e3;
+      border-radius: 16px;
+      background: #fffafc;
+      color: inherit;
+      outline: none;
+    }
+    #search-input:focus { border-color: #ff8fab; }
+    #search-view { margin-bottom: 8px; }
+    .search-summary { font-size: 15px; color: #9a8f98; margin: 0 4px 10px; }
+    .search-result {
+      display: block;
+      width: 100%;
+      font: inherit;
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      border: none;
+      border-radius: 14px;
+      background: #fff9fb;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .search-result:hover { background: #ffe9f1; }
+    .search-result .sr-date { display: block; font-size: 13px; color: #9a7d8c; margin-bottom: 2px; }
+    .search-result .sr-text { font-size: 17px; word-break: break-word; }
+    .search-result.done .sr-text { text-decoration: line-through; color: #b5aab2; }
+    .search-result mark { background: #ffe066; color: inherit; border-radius: 4px; padding: 0 2px; }
+
+    /* 백업 알림 */
+    .backup-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border: 2px solid #ffb3c9;
+      border-radius: 16px;
+      background: #fff0f6;
+      color: #b4456e;
+      font-size: 15px;
+    }
+    .backup-banner #backup-text { flex: 1 1 200px; }
+    .backup-banner .io-btn { flex: 0 0 auto; padding: 0 12px; }
+
+    /* 다크 모드 (html[data-theme="dark"]) */
+    .top-tools { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+    .theme-btn { flex: 0 0 auto; padding: 0 14px; }
+    html[data-theme="dark"] { color-scheme: dark; }
+    html[data-theme="dark"] body { background: #1d181b; color: #f1e8ed; }
+    html[data-theme="dark"] .wrap { background: #2a2327; box-shadow: 0 6px 0 #3d3238; }
+    html[data-theme="dark"] header h1 { color: #ff9fbb; }
+    html[data-theme="dark"] .date-display { border-color: #4a3c44; background: #332a30; }
+    html[data-theme="dark"] .date-display:focus-within { border-color: #ff8fab; }
+    html[data-theme="dark"] #date-text,
+    html[data-theme="dark"] .date-display .dow,
+    html[data-theme="dark"] .date-edit { color: #f1e8ed; }
+    html[data-theme="dark"] .date-edit input { color: #f1e8ed; border-bottom-color: #6b5563; }
+    html[data-theme="dark"] .nav-btn { background: #3a3036; color: #ff9fbb; }
+    html[data-theme="dark"] .nav-btn:hover { background: #463b43; }
+    html[data-theme="dark"] #task-input { background: #332a30; border-color: #4a3c44; color: #f1e8ed; }
+    html[data-theme="dark"] #task-input::placeholder { color: #8e7f89; }
+    html[data-theme="dark"] #task-input:focus { border-color: #ff8fab; }
+    html[data-theme="dark"] .progress-head { color: #b7a7b1; }
+    html[data-theme="dark"] .progress-bar { background: #3d3238; }
+    html[data-theme="dark"] .summary { color: #a897a2; }
+    html[data-theme="dark"] li { background: #332a30; }
+    html[data-theme="dark"] li.done { background: #282226; }
+    html[data-theme="dark"] li.done .task-text { color: #7d6f79; }
+    html[data-theme="dark"] .check input:not(:checked) + .circle { background: #2a2327; border-color: #6b5563; }
+    html[data-theme="dark"] .del-btn { background: #2a2327; border-color: #4a3c44; color: #ff9fbb; }
+    html[data-theme="dark"] .del-btn:hover { background: #3a3036; }
+    html[data-theme="dark"] .empty { color: #7d6f79; }
+    html[data-theme="dark"] .io-btn { background: #2a2327; border-color: #4a3c44; color: #ff9fbb; }
+    html[data-theme="dark"] .io-btn:hover { background: #3a3036; }
+    html[data-theme="dark"] .io-msg { color: #a897a2; }
+    html[data-theme="dark"] .view-btn { background: #2a2327; border-color: #4a3c44; color: #ff9fbb; }
+    html[data-theme="dark"] .view-btn.active { background: #ff8fab; border-color: #ff8fab; color: #ffffff; }
+    html[data-theme="dark"] .week-summary { color: #a897a2; }
+    html[data-theme="dark"] .toggle-btn { background: #2a2327; border-color: #4a3c44; color: #b7a7b1; }
+    html[data-theme="dark"] .toggle-btn[aria-pressed="true"] { background: #4a3340; border-color: #ff8fab; color: #ffb3c9; }
+    html[data-theme="dark"] .week-day-head { background: #3a3036; color: #ff9fbb; }
+    html[data-theme="dark"] .week-day-head:hover { background: #463b43; }
+    html[data-theme="dark"] .week-day-head small { color: #a897a2; }
+    html[data-theme="dark"] .week-items li { background: #332a30; }
+    html[data-theme="dark"] .week-items li.done { background: #282226; color: #7d6f79; }
+    html[data-theme="dark"] .week-none { color: #7d6f79; }
+    html[data-theme="dark"] #search-input { background: #332a30; border-color: #4a3c44; color: #f1e8ed; }
+    html[data-theme="dark"] #search-input::placeholder { color: #8e7f89; }
+    html[data-theme="dark"] #search-input:focus { border-color: #ff8fab; }
+    html[data-theme="dark"] .search-summary { color: #a897a2; }
+    html[data-theme="dark"] .search-result { background: #332a30; color: #f1e8ed; }
+    html[data-theme="dark"] .search-result:hover { background: #3a3036; }
+    html[data-theme="dark"] .search-result .sr-date { color: #a897a2; }
+    html[data-theme="dark"] .search-result.done .sr-text { color: #7d6f79; }
+    html[data-theme="dark"] .search-result mark { background: #7a6420; color: #fff7cc; }
+    html[data-theme="dark"] .backup-banner { background: #3a2a33; border-color: #6b4a58; color: #ffb3c9; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="backup-banner" id="backup-banner" hidden>
+      <span id="backup-text"></span>
+      <button type="button" class="io-btn" id="backup-now">지금 내보내기</button>
+      <button type="button" class="io-btn" id="backup-close">닫기</button>
+    </div>
+    <div class="top-tools">
+      <button type="button" class="io-btn theme-btn" id="theme-btn" aria-pressed="false">🌙 다크 모드</button>
+    </div>
+    <header>
+      <h1>하루 할 일 메모</h1>
+    </header>
+
+    <div class="search-row">
+      <input type="search" id="search-input" placeholder="모든 날짜에서 할 일 검색" maxlength="100" autocomplete="off">
+    </div>
+
+    <div class="view-row">
+      <button type="button" class="view-btn active" id="view-day-btn">하루 보기</button>
+      <button type="button" class="view-btn" id="view-week-btn">이번 주</button>
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="nav-btn" id="prev-btn">◀ 전날</button>
+      <a class="nav-btn nav-link" href="calendar.html">달력</a>
+      <button type="button" class="nav-btn" id="next-btn">다음 날 ▶</button>
+    </div>
+
+    <div class="io-row">
+      <button type="button" class="io-btn" id="export-btn">⬇ 내보내기</button>
+      <button type="button" class="io-btn" id="import-btn">⬆ 가져오기</button>
+      <button type="button" class="io-btn" id="move-btn">못 한 일 내일로</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
+    <div class="io-msg" id="io-msg" hidden></div>
+
+    <div class="date-bar">
+      <div class="date-display" id="date-display" title="더블클릭하면 직접 입력할 수 있어요">
+        <span id="date-text"></span>
+        <span class="date-edit" id="date-edit" hidden>
+          <input type="text" class="dy" id="inp-y" maxlength="4" inputmode="numeric" aria-label="년">
+          <span>-</span>
+          <input type="text" class="dm" id="inp-m" maxlength="2" inputmode="numeric" aria-label="월">
+          <span>-</span>
+          <input type="text" class="dd" id="inp-d" maxlength="2" inputmode="numeric" aria-label="일">
+        </span>
+      </div>
+      <button type="button" class="today-btn" id="today-btn">오늘</button>
+    </div>
+
+    <form class="input-row" id="add-form" autocomplete="off">
+      <input type="text" id="task-input" placeholder="할 일을 입력하세요" maxlength="200">
+      <button type="submit" id="add-btn">추가</button>
+    </form>
+
+    <div id="page">
+      <div class="progress">
+        <div class="progress-head">
+          <span>완료율</span>
+          <strong id="progress-pct">0%</strong>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+      <div class="summary" id="summary"></div>
+      <ul id="list"></ul>
+      <div class="empty" id="empty" hidden>이 날짜에 할 일을 추가해 보세요 ✏️</div>
+    </div>
+
+    <!-- 이번 주 보기 (월~일 7일) -->
+    <div id="week-view" hidden>
+      <div class="week-top">
+        <span class="week-summary" id="week-summary"></span>
+        <button type="button" class="toggle-btn" id="undone-toggle" aria-pressed="false">미완료만 보기</button>
+      </div>
+      <div id="week-list"></div>
+    </div>
+
+    <!-- 검색 결과 (모든 날짜) -->
+    <div id="search-view" hidden>
+      <div class="search-summary" id="search-summary"></div>
+      <div id="search-list"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+      var listEl = document.getElementById("list");
+      var emptyEl = document.getElementById("empty");
+      var summaryEl = document.getElementById("summary");
+      var form = document.getElementById("add-form");
+      var input = document.getElementById("task-input");
+      var dateText = document.getElementById("date-text");
+      var dateDisplay = document.getElementById("date-display");
+      var dateEdit = document.getElementById("date-edit");
+      var inpY = document.getElementById("inp-y");
+      var inpM = document.getElementById("inp-m");
+      var inpD = document.getElementById("inp-d");
+      var editing = false;
+      var progressFillEl = document.getElementById("progress-fill");
+      var progressPctEl = document.getElementById("progress-pct");
+      var pageEl = document.getElementById("page");
+      // 메모 추가: 왼쪽에서 오른쪽으로 슬라이드하며 나타남 (0.3초)
+      function animateEnter(el) {
+        if (!el.animate) return;
+        el.animate(
+          [{ opacity: 0, transform: "translateX(-40px)" }, { opacity: 1, transform: "translateX(0)" }],
+          { duration: 300, easing: "ease-out" }
+        );
+      }
+
+      // 메모 삭제: 입력 때와 같은 거리(40px)만큼 오른쪽으로 밀리며 사라짐 (0.3초). 끝나면 Promise가 resolve 된다.
+      function animateExit(el) {
+        if (!el.animate) return Promise.resolve();
+        return el.animate(
+          [{ opacity: 1, transform: "translateX(0)" }, { opacity: 0, transform: "translateX(40px)" }],
+          { duration: 300, easing: "ease-out", fill: "forwards" }
+        ).finished;
+      }
+
+      function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+      // "YYYY-MM-DD" 키 <-> Date (로컬 기준)
+      function keyOf(d) {
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      }
+      function parseKey(k) {
+        var p = k.split("-");
+        return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      }
+
+      var todayKey = keyOf(new Date());
+      // 주소의 ?date=YYYY-MM-DD 값을 읽는다. 없거나 올바르지 않으면 null
+      function getDateFromUrl() {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(new URLSearchParams(location.search).get("date") || "");
+        if (!m) return null;
+        var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+        var check = new Date(y, mo - 1, d);
+        return check.getFullYear() === y && check.getMonth() === mo - 1 && check.getDate() === d
+          ? keyOf(check) : null;
+      }
+
+      var selectedKey = getDateFromUrl() || todayKey;   // 지금 보고 있는 날짜 (주소에 date가 없으면 오늘)
+
+      function storageKey() { return "memo:" + selectedKey; }
+
+      function load() {
+        try {
+          var raw = localStorage.getItem(storageKey());
+          var data = raw ? JSON.parse(raw) : [];
+          return Array.isArray(data) ? data : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function save(items) {
+        localStorage.setItem(storageKey(), JSON.stringify(items));
+      }
+
+      function showDate() {
+        var d = parseKey(selectedKey);
+        dateText.innerHTML = selectedKey +
+          " <span class=\"dow\">(" + DAYS[d.getDay()] + ")</span>";
+      }
+
+      function render() {
+        showDate();
+        var items = load();
+
+        // 안 한 일 먼저, 완료한 일은 아래로 (저장된 순서는 그대로 유지)
+        var sorted = items.filter(function (it) { return !it.done; })
+          .concat(items.filter(function (it) { return it.done; }));
+
+        listEl.innerHTML = "";
+        sorted.forEach(function (item) {
+          var li = document.createElement("li");
+          li.setAttribute("data-id", item.id);
+          if (item.done) li.className = "done";
+
+          var check = document.createElement("label");
+          check.className = "check";
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = !!item.done;
+          cb.addEventListener("change", function () {
+            var list = load();
+            list.forEach(function (it) {
+              if (it.id === item.id) it.done = cb.checked;
+            });
+            save(list);
+            render();
+          });
+          var circle = document.createElement("span");
+          circle.className = "circle";
+          check.appendChild(cb);
+          check.appendChild(circle);
+
+          var span = document.createElement("span");
+          span.className = "task-text";
+          span.textContent = item.text;
+
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "del-btn";
+          del.textContent = "삭제";
+          del.addEventListener("click", function () {
+            del.disabled = true;
+            var removeItem = function () {
+              save(load().filter(function (it) { return it.id !== item.id; }));
+              render();
+            };
+            animateExit(li).then(removeItem, removeItem);
+          });
+
+          li.appendChild(check);
+          li.appendChild(span);
+          li.appendChild(del);
+          listEl.appendChild(li);
+        });
+
+        var doneCount = items.filter(function (it) { return it.done; }).length;
+        var pct = items.length ? Math.round(doneCount / items.length * 100) : 0;
+        progressFillEl.style.width = pct + "%";
+        progressPctEl.textContent = pct + "%";
+        emptyEl.hidden = items.length > 0;
+        summaryEl.textContent = items.length
+          ? "전체 " + items.length + "개 · 완료 " + doneCount + "개"
+          : "";
+      }
+
+      function goTo(key) {
+        selectedKey = key;
+        render();
+      }
+
+      // 날짜 이동 시 슬라이드 애니메이션 (n > 0: 다음 날, n < 0: 이전 날)
+      // Web Animations API로 직접 실행 (CSS 클래스 방식보다 확실하게 동작)
+      function animateChange(n) {
+        var dx = n > 0 ? 60 : -60; // 다음 날: 오른쪽에서 들어옴, 이전 날: 왼쪽에서 들어옴
+        [dateText, pageEl].forEach(function (el) {
+          if (el.hidden) return;
+          el.animate(
+            [
+              { opacity: 0, transform: "translateX(" + dx + "px)" },
+              { opacity: 1, transform: "translateX(0)" }
+            ],
+            { duration: 350, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+          );
+        });
+      }
+
+      function shiftDays(n) {
+        var d = parseKey(selectedKey);
+        d.setDate(d.getDate() + n);
+        selectedKey = keyOf(d);
+        render();
+        animateChange(n);
+      }
+
+      // 날짜 칸을 더블클릭하면 년/월/일 직접 입력 모드
+      function startEdit() {
+        if (editing) return;
+        editing = true;
+        var p = selectedKey.split("-");
+        inpY.value = p[0];
+        inpM.value = Number(p[1]);
+        inpD.value = Number(p[2]);
+        dateText.hidden = true;
+        dateEdit.hidden = false;
+        inpY.focus();
+        inpY.select();
+      }
+
+      function endEdit(apply) {
+        if (!editing) return;
+        editing = false;
+        dateEdit.hidden = true;
+        dateText.hidden = false;
+        if (!apply) return;
+        var y = Number(inpY.value), m = Number(inpM.value), d = Number(inpD.value);
+        var ok = /^\d{4}$/.test(inpY.value) && m >= 1 && m <= 12 && d >= 1 && d <= 31 &&
+          new Date(y, m - 1, d).getDate() === d;
+        if (!ok) {
+          alert("올바른 날짜를 입력해 주세요. (예: 2026 / 12 / 11)");
+          return;
+        }
+        goTo(y + "-" + pad(m) + "-" + pad(d));
+      }
+
+      [inpY, inpM, inpD].forEach(function (el) {
+        el.addEventListener("input", function () { el.value = el.value.replace(/\D/g, ""); });
+      });
+      dateDisplay.addEventListener("dblclick", startEdit);
+      dateEdit.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); endEdit(true); }
+        else if (e.key === "Escape") { endEdit(false); }
+      });
+      dateEdit.addEventListener("focusout", function (e) {
+        if (!dateEdit.contains(e.relatedTarget)) endEdit(true);
+      });
+
+      document.getElementById("prev-btn").addEventListener("click", function () { shiftDays(-1); });
+      document.getElementById("next-btn").addEventListener("click", function () { shiftDays(1); });
+      // 오늘 버튼: 지금 보는 날짜가 오늘보다 이전이면 오른쪽에서, 이후면 왼쪽에서 들어오도록 애니메이션
+      document.getElementById("today-btn").addEventListener("click", function () {
+        var dir = todayKey > selectedKey ? 1 : todayKey < selectedKey ? -1 : 0;
+        goTo(todayKey);
+        if (dir !== 0) animateChange(dir);
+      });
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var text = input.value.trim();
+        if (!text) { input.focus(); return; }
+        var items = load();
+        var newId = Date.now() + Math.random().toString(36).slice(2, 7);
+        items.push({ id: newId, text: text, done: false });
+        save(items);
+        input.value = "";
+        render();
+        var newLi = listEl.querySelector('li[data-id="' + newId + '"]');
+        if (newLi) animateEnter(newLi);
+        input.focus();
+      });
+
+      // ── 내보내기 / 가져오기 ─────────────────────────────
+      // 백업 파일 형식: { "memo:2026-12-11": [ {id, text, done}, ... ], ... }
+      var MEMO_KEY_RE = /^memo:\d{4}-\d{2}-\d{2}$/;
+      var ioMsgEl = document.getElementById("io-msg");
+      var importFileEl = document.getElementById("import-file");
+
+      function showIoMsg(text) {
+        ioMsgEl.textContent = text;
+        ioMsgEl.hidden = false;
+      }
+
+      // localStorage 에서 "memo:" 로 시작하는 모든 키를 모은다
+      function readAllMemo() {
+        var out = {};
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf("memo:") === 0) {
+            try { out[k] = JSON.parse(localStorage.getItem(k)); }
+            catch (e) { out[k] = []; }
+          }
+        }
+        return out;
+      }
+
+      function exportMemos() {
+        var all = readAllMemo();
+        var count = Object.keys(all).length;
+        if (count === 0) { showIoMsg("내보낼 메모가 아직 없어요."); return; }
+        var blob = new Blob([JSON.stringify(all, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "memo-backup-" + keyOf(new Date()) + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        recordExport();
+        showIoMsg(count + "개 날짜의 메모를 내보냈어요.");
+      }
+
+      // 파일 내용을 검사하고, 실제로 추가될 항목을 계산한다 (저장은 하지 않음)
+      function planImport(data) {
+        var existing = readAllMemo();
+        var seen = {};                       // 이미 있는 id 는 중복으로 뺀다
+        Object.keys(existing).forEach(function (k) {
+          (Array.isArray(existing[k]) ? existing[k] : []).forEach(function (it) {
+            if (it && it.id != null) seen[String(it.id)] = true;
+          });
+        });
+
+        var plan = {};                       // 날짜 키 -> 새로 넣을 항목 배열
+        var added = 0, dup = 0, invalid = 0;
+        Object.keys(data).forEach(function (k) {
+          if (!MEMO_KEY_RE.test(k) || !Array.isArray(data[k])) { invalid++; return; }
+          data[k].forEach(function (it) {
+            if (!it || typeof it.text !== "string" ||
+                (typeof it.id !== "string" && typeof it.id !== "number")) {
+              invalid++; return;
+            }
+            var id = String(it.id);
+            if (seen[id]) { dup++; return; }
+            seen[id] = true;
+            (plan[k] = plan[k] || []).push({ id: it.id, text: it.text, done: !!it.done });
+            added++;
+          });
+        });
+        return { plan: plan, days: Object.keys(plan).length, added: added, dup: dup, invalid: invalid };
+      }
+
+      // 같은 날짜는 뒤에 합치고, 계획에 든 항목만 저장한다
+      function applyPlan(plan) {
+        Object.keys(plan).forEach(function (k) {
+          var cur = [];
+          try {
+            var raw = localStorage.getItem(k);
+            var parsed = raw ? JSON.parse(raw) : [];
+            cur = Array.isArray(parsed) ? parsed : [];
+          } catch (e) { cur = []; }
+          localStorage.setItem(k, JSON.stringify(cur.concat(plan[k])));
+        });
+      }
+
+      function onImportFile() {
+        var file = importFileEl.files && importFileEl.files[0];
+        importFileEl.value = "";             // 같은 파일을 다시 골라도 change 가 뜨도록
+        if (!file) return;
+
+        var reader = new FileReader();
+        reader.onload = function () {
+          var data;
+          try { data = JSON.parse(reader.result); }
+          catch (e) { alert("JSON 파일을 읽을 수 없어요. 내보내기로 만든 파일인지 확인해 주세요."); return; }
+          if (!data || typeof data !== "object" || Array.isArray(data)) {
+            alert("메모 백업 파일 형식이 아니에요.");
+            return;
+          }
+
+          var p = planImport(data);
+          if (p.added === 0) {
+            showIoMsg("가져올 새 항목이 없어요. (중복 " + p.dup + "개, 잘못된 항목 " + p.invalid + "개)");
+            return;
+          }
+
+          var msg = "이 파일에서 할 일 " + p.added + "개 (날짜 " + p.days + "일)를 가져올까요?\n\n" +
+            "· 같은 날짜는 기존 메모에 합쳐져요.\n" +
+            "· 이미 있는 id 는 중복이라 뺄 거예요: " + p.dup + "개\n" +
+            "· 형식이 맞지 않아 뺄 항목: " + p.invalid + "개\n\n" +
+            "확인을 누르면 가져옵니다.";
+          if (!confirm(msg)) { showIoMsg("가져오기를 취소했어요."); return; }
+
+          try {
+            applyPlan(p.plan);
+          } catch (e) {
+            alert("저장 공간이 부족하거나 저장에 실패했어요. 가져온 내용은 반영되지 않았어요.");
+            return;
+          }
+          render();
+          showIoMsg("할 일 " + p.added + "개를 가져왔어요. (중복 " + p.dup + "개 제외)");
+        };
+        reader.onerror = function () { alert("파일을 읽는 중 오류가 났어요."); };
+        reader.readAsText(file, "UTF-8");
+      }
+
+      document.getElementById("export-btn").addEventListener("click", exportMemos);
+      document.getElementById("import-btn").addEventListener("click", function () { importFileEl.click(); });
+      importFileEl.addEventListener("change", onImportFile);
+
+      // ── 이번 주 보기 ───────────────────────────────────
+      var weekViewEl = document.getElementById("week-view");
+      var weekListEl = document.getElementById("week-list");
+      var weekSummaryEl = document.getElementById("week-summary");
+      var undoneToggle = document.getElementById("undone-toggle");
+      var dayTabBtn = document.getElementById("view-day-btn");
+      var weekTabBtn = document.getElementById("view-week-btn");
+      var weekMode = false;
+      var onlyUndone = false;
+
+      function loadKey(k) {
+        try {
+          var raw = localStorage.getItem(k);
+          var data = raw ? JSON.parse(raw) : [];
+          return Array.isArray(data) ? data : [];
+        } catch (e) { return []; }
+      }
+
+      // 이번 주 = 오늘이 속한 월요일~일요일
+      function renderWeek() {
+        var today = parseKey(todayKey);
+        var offset = (today.getDay() + 6) % 7;            // 월=0 … 일=6
+        var monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+
+        weekListEl.innerHTML = "";
+        var totalAll = 0, doneAll = 0;
+
+        for (var i = 0; i < 7; i++) {
+          var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+          var key = keyOf(d);
+          var items = loadKey("memo:" + key);
+          totalAll += items.length;
+          doneAll += items.filter(function (it) { return it.done; }).length;
+
+          var shown = onlyUndone ? items.filter(function (it) { return !it.done; }) : items;
+          // 안 한 일 먼저, 완료한 일은 아래로 (메인 화면과 같은 순서)
+          shown = shown.filter(function (it) { return !it.done; })
+            .concat(shown.filter(function (it) { return it.done; }));
+
+          var wrap = document.createElement("div");
+          wrap.className = "week-day";
+
+          var head = document.createElement("button");
+          head.type = "button";
+          head.className = "week-day-head";
+          var label = document.createElement("span");
+          label.textContent = (d.getMonth() + 1) + "/" + pad(d.getDate()) + " (" + DAYS[d.getDay()] + ")";
+          if (key === todayKey) {
+            var mark = document.createElement("span");
+            mark.className = "today-mark";
+            mark.textContent = "오늘";
+            label.appendChild(mark);
+          }
+          var count = document.createElement("small");
+          count.textContent = items.length ? "완료 " + items.filter(function (it) { return it.done; }).length + "/" + items.length : "";
+          head.appendChild(label);
+          head.appendChild(count);
+          (function (k) {
+            head.addEventListener("click", function () { openDay(k); });
+          })(key);
+          wrap.appendChild(head);
+
+          if (shown.length === 0) {
+            var none = document.createElement("div");
+            none.className = "week-none";
+            none.textContent = items.length ? "미완료 항목이 없어요 🎉" : "할 일이 없어요";
+            wrap.appendChild(none);
+          } else {
+            var ul = document.createElement("ul");
+            ul.className = "week-items";
+            shown.forEach(function (it) {
+              var li = document.createElement("li");
+              if (it.done) li.className = "done";
+              li.textContent = (it.done ? "✔ " : "· ") + it.text;
+              ul.appendChild(li);
+            });
+            wrap.appendChild(ul);
+          }
+          weekListEl.appendChild(wrap);
+        }
+
+        weekSummaryEl.textContent = "이번 주 전체 " + totalAll + "개 · 완료 " + doneAll + "개";
+      }
+
+      // 하루 화면 / 이번 주 화면 전환
+      // 검색어가 있으면 검색 결과가 가장 위에 보이고, 없으면 선택된 탭(하루/이번 주)이 보인다
+      function applyLayout() {
+        var searching = searchInput.value.trim() !== "";
+        // 탭 줄(.view-row)과 검색칸은 항상 보인다
+        [".nav-row", ".date-bar", ".input-row", "#page"].forEach(function (sel) {
+          document.querySelectorAll(sel).forEach(function (el) { el.hidden = weekMode || searching; });
+        });
+        weekViewEl.hidden = !weekMode || searching;
+        searchViewEl.hidden = !searching;
+        if (searching) renderSearch();
+        else if (weekMode) renderWeek();
+      }
+
+      function setView(mode) {
+        weekMode = mode === "week";
+        dayTabBtn.classList.toggle("active", !weekMode);
+        weekTabBtn.classList.toggle("active", weekMode);
+        applyLayout();
+      }
+
+      // 주간 화면에서 날짜를 누르면 그날 메모 화면으로 이동
+      function openDay(key) {
+        setView("day");
+        goTo(key);
+        window.scrollTo(0, 0);
+      }
+
+      dayTabBtn.addEventListener("click", function () { setView("day"); });
+      weekTabBtn.addEventListener("click", function () { setView("week"); });
+      undoneToggle.addEventListener("click", function () {
+        onlyUndone = !onlyUndone;
+        undoneToggle.setAttribute("aria-pressed", String(onlyUndone));
+        undoneToggle.textContent = onlyUndone ? "전체 보기" : "미완료만 보기";
+        renderWeek();
+      });
+
+      // ── 못 한 일 내일로: 오늘의 미완료 할 일을 다음 날 메모로 옮긴다 ──
+      function moveUndoneToTomorrow() {
+        var today = parseKey(todayKey);
+        var tomorrowKey = keyOf(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1));
+        var todayStore = "memo:" + todayKey;
+        var tomorrowStore = "memo:" + tomorrowKey;
+
+        var todayItems = loadKey(todayStore);
+        var undone = todayItems.filter(function (it) { return !it.done; });
+        if (undone.length === 0) {
+          showIoMsg("오늘(" + todayKey + ") 옮길 미완료 할 일이 없어요.");
+          return;
+        }
+        if (!confirm("오늘(" + todayKey + ") 미완료 할 일 " + undone.length +
+            "개를 내일(" + tomorrowKey + ")로 옮길까요?\n\n" +
+            "· 완료한 할 일은 오늘에 그대로 남아요.\n" +
+            "· 내일 메모의 맨 아래에 추가돼요.")) {
+          showIoMsg("옮기기를 취소했어요.");
+          return;
+        }
+
+        var tomorrowItems = loadKey(tomorrowStore);
+        var tomorrowIds = {};
+        tomorrowItems.forEach(function (it) { tomorrowIds[String(it.id)] = true; });
+        var moved = 0;
+        undone.forEach(function (it) {
+          if (tomorrowIds[String(it.id)]) return;     // 같은 id 가 이미 내일에 있으면 중복으로 뺀다
+          tomorrowItems.push(it);
+          moved++;
+        });
+
+        try {
+          // 내일 쓰기를 먼저 하고, 성공하면 오늘에서 뺀다 (중간에 실패해도 항목이 사라지지 않도록)
+          localStorage.setItem(tomorrowStore, JSON.stringify(tomorrowItems));
+          localStorage.setItem(todayStore, JSON.stringify(todayItems.filter(function (it) { return it.done; })));
+        } catch (e) {
+          alert("저장에 실패해서 옮기지 못했어요. 항목은 그대로 남아 있어요.");
+          return;
+        }
+
+        render();
+        if (weekMode) renderWeek();
+        showIoMsg("미완료 할 일 " + moved + "개를 내일(" + tomorrowKey + ")로 옮겼어요.");
+      }
+
+      document.getElementById("move-btn").addEventListener("click", moveUndoneToTomorrow);
+
+      // ── 검색: 모든 날짜(memo:YYYY-MM-DD)의 할 일에서 검색어가 들어간 항목을 찾는다 ──
+      var searchInput = document.getElementById("search-input");
+      var searchViewEl = document.getElementById("search-view");
+      var searchListEl = document.getElementById("search-list");
+      var searchSummaryEl = document.getElementById("search-summary");
+
+      function searchAll(q) {
+        var needle = q.toLowerCase();
+        var results = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || !MEMO_KEY_RE.test(k)) continue;
+          loadKey(k).forEach(function (it) {
+            if (it && typeof it.text === "string" && it.text.toLowerCase().indexOf(needle) !== -1) {
+              results.push({ date: k.slice(5), item: it });
+            }
+          });
+        }
+        // 날짜 오름차순, 같은 날짜 안에서는 저장된 순서
+        results.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+        return results;
+      }
+
+      // 검색어와 맞는 부분을 <mark> 로 감싼다 (textContent 로만 넣어 안전)
+      function appendHighlighted(parent, text, q) {
+        var needle = q.toLowerCase();
+        var lower = text.toLowerCase();
+        var pos = 0;
+        while (pos < text.length) {
+          var idx = lower.indexOf(needle, pos);
+          if (idx === -1 || needle === "") { parent.appendChild(document.createTextNode(text.slice(pos))); break; }
+          if (idx > pos) parent.appendChild(document.createTextNode(text.slice(pos, idx)));
+          var mark = document.createElement("mark");
+          mark.textContent = text.slice(idx, idx + needle.length);
+          parent.appendChild(mark);
+          pos = idx + needle.length;
+        }
+      }
+
+      function renderSearch() {
+        var q = searchInput.value.trim();
+        searchListEl.innerHTML = "";
+        if (!q) { searchSummaryEl.textContent = ""; return; }
+
+        var results = searchAll(q);
+        var dates = {};
+        results.forEach(function (r) { dates[r.date] = true; });
+        searchSummaryEl.textContent = results.length
+          ? "\"" + q + "\" 검색 결과 " + results.length + "개 (" + Object.keys(dates).length + "일)"
+          : "\"" + q + "\" 과 맞는 할 일이 없어요.";
+
+        results.forEach(function (r) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "search-result" + (r.item.done ? " done" : "");
+          btn.title = "이 날짜의 메모 보기";
+
+          var dateEl = document.createElement("span");
+          dateEl.className = "sr-date";
+          var d = parseKey(r.date);
+          dateEl.textContent = r.date + " (" + DAYS[d.getDay()] + ")" + (r.item.done ? " · 완료" : "");
+
+          var textEl = document.createElement("span");
+          textEl.className = "sr-text";
+          appendHighlighted(textEl, r.item.text, q);
+
+          btn.appendChild(dateEl);
+          btn.appendChild(textEl);
+          btn.addEventListener("click", function () {
+            // 검색을 끄고 그 날짜의 하루 화면으로 이동
+            searchInput.value = "";
+            openDay(r.date);
+          });
+          searchListEl.appendChild(btn);
+        });
+      }
+
+      searchInput.addEventListener("input", applyLayout);
+
+      // ── 다크 모드: 선택을 localStorage "memo-theme" 에 기억 (calendar.html 과 공유) ──
+      var THEME_KEY = "memo-theme";
+      var themeBtn = document.getElementById("theme-btn");
+      function isDarkSaved() {
+        try { return localStorage.getItem(THEME_KEY) === "dark"; } catch (e) { return false; }
+      }
+      function applyTheme(dark) {
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        themeBtn.textContent = dark ? "☀️ 라이트 모드" : "🌙 다크 모드";
+        themeBtn.setAttribute("aria-pressed", String(dark));
+      }
+      themeBtn.addEventListener("click", function () {
+        var next = !isDarkSaved();
+        try { localStorage.setItem(THEME_KEY, next ? "dark" : "light"); } catch (e) {}
+        applyTheme(next);
+      });
+      applyTheme(isDarkSaved());
+
+      // ── 백업 알림: 마지막 내보내기 후 7일이 지나면 상단에 안내 ──
+      // 마지막 내보내기 날짜(YYYY-MM-DD)는 localStorage "memo-last-export" 에 저장 (memo: 키가 아니라서 백업 파일에 안 들어감)
+      var LAST_EXPORT_KEY = "memo-last-export";
+      var REMIND_DAYS = 7;
+      var bannerEl = document.getElementById("backup-banner");
+      var backupTextEl = document.getElementById("backup-text");
+
+      function getLastExport() {
+        try {
+          var v = localStorage.getItem(LAST_EXPORT_KEY);
+          return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : null;
+        } catch (e) { return null; }
+      }
+
+      function recordExport() {
+        try { localStorage.setItem(LAST_EXPORT_KEY, todayKey); } catch (e) {}
+        bannerEl.hidden = true;
+      }
+
+      function daysBetween(fromKey, toKey) {
+        // 날짜만 비교하므로 시간대(DST) 차이는 반올림으로 흡수
+        return Math.round((parseKey(toKey) - parseKey(fromKey)) / 86400000);
+      }
+
+      function checkBackupReminder() {
+        var last = getLastExport();
+        var text = null;
+        if (!last) {
+          // 한 번도 내보낸 적이 없고 메모가 있으면 알린다
+          if (Object.keys(readAllMemo()).length > 0) text = "아직 한 번도 내보내지 않았어요. 백업할 때가 됐어요.";
+        } else {
+          var days = daysBetween(last, todayKey);
+          if (days >= REMIND_DAYS) text = "마지막 내보내기: " + last + " (" + days + "일 전). 백업할 때가 됐어요.";
+        }
+        bannerEl.hidden = text === null;
+        if (text !== null) backupTextEl.textContent = "💾 " + text;
+      }
+
+      document.getElementById("backup-now").addEventListener("click", exportMemos);
+      document.getElementById("backup-close").addEventListener("click", function () { bannerEl.hidden = true; });
+      checkBackupReminder();
+
+      render();
+    })();
+  </script>
+</body>
+</html>
