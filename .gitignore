@@ -1,0 +1,21 @@
+# 인증서·키 파일
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 환경 변수·접속 정보
+.env
+.env.*
+*.env
+
+# 비밀번호·비밀 값이 들어갈 수 있는 파일
+*password*
+*passwd*
+*secret*
+*credentials*
+
+# 편집기 임시 파일·백업 파일
+*.swp
+*.swo
+*~
